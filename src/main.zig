@@ -37,6 +37,17 @@ const Cartn = struct {
     z: f32,
 };
 
+/// Describes a single ATOM
+const Atom = struct {
+    id: u32,
+    type_symbol: Element,
+    label_atom_id: []u8,
+    label_comp_id: AminoAcids,
+    label_asym_id: u8, // Chain identifier
+    label_seq_id: u16, // Amino Acid number
+    coordinates: Cartn,
+};
+
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
 //    const gpa = init.gpa;
