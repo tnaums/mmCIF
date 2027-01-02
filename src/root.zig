@@ -76,6 +76,10 @@ pub const AminoAcids = enum(u5) {
     XXX, //0b1_01_00, 20 STOP
 };
 
+/// Chain identifiers
+pub const Label_Asym_Id = enum(u2) { A, B, C, D };
+pub const Auth_Asym_Id = enum(u2) { A, B, C, D };
+
 /// Cartesian coordinates for an atom.
 const Cartn = struct {
     x: f32,
@@ -88,12 +92,14 @@ const Atom = struct {
     id: u32,
     type_symbol: Element,
     label_atom_id: Label_Atom_Id,
-    // label_comp_id: AminoAcids,
-    // label_asym_id: u8, // Chain identifier
-    // label_seq_id: u16, // Amino Acid number
-    // coordinates: Cartn,
-    // occupancy: f32,
-    // B_iso_or_equiv: f32,
+    label_comp_id: AminoAcids,
+    label_asym_id: Label_Asym_Id, // Chain identifier
+    label_seq_id: u16, // Amino Acid number
+    coordinates: Cartn,
+    occupancy: f32,
+    B_iso_or_equiv: f32,
+    auth_seq_id: u16, // Author Amino Acid number
+    auth_asym_id: Auth_Asym_Id, // Author Chain identifier
 
     // pub fn deinit(self: Atom, allocator: std.mem.Allocator) void {
     //     allocator.free(self.label_atom_id);
@@ -107,7 +113,6 @@ pub fn parseATOM(allocator: std.mem.Allocator, entry: []const u8) !Atom {
     
     var fields = std.mem.tokenizeAny(u8, entry, &std.ascii.whitespace);
     while (fields.next()) |value| {
-//        std.debug.print("{s}\n", .{value});
         try field_slice.append(allocator, value);
     }
 
@@ -118,5 +123,17 @@ pub fn parseATOM(allocator: std.mem.Allocator, entry: []const u8) !Atom {
         .type_symbol = std.meta.stringToEnum(Element, field_slice.items[2]).?,
         //      .label_atom_id = try allocator.dupe(u8, field_slice.items[3]),
         .label_atom_id = std.meta.stringToEnum(Label_Atom_Id, field_slice.items[3]).?,
+        .label_comp_id = std.meta.stringToEnum(AminoAcids, field_slice.items[5]).?,
+        .label_asym_id = std.meta.stringToEnum(Label_Asym_Id, field_slice.items[6]).?,
+        .label_seq_id = try std.fmt.parseInt(u16, field_slice.items[8], 10),
+        .coordinates = Cartn{
+            .x = try std.fmt.parseFloat(f32, field_slice.items[10]),
+            .y = try std.fmt.parseFloat(f32, field_slice.items[11]),
+            .z = try std.fmt.parseFloat(f32, field_slice.items[12]),
+        },
+        .occupancy = try std.fmt.parseFloat(f32, field_slice.items[13]),
+        .B_iso_or_equiv = try std.fmt.parseFloat(f32, field_slice.items[14]),
+        .auth_seq_id = try std.fmt.parseInt(u16, field_slice.items[15], 10),
+        .auth_asym_id = std.meta.stringToEnum(Auth_Asym_Id, field_slice.items[16]).?,
     };
 }
